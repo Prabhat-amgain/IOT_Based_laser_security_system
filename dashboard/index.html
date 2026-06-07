@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Laser Guard — Dashboard</title>
+  <link rel="stylesheet" href="src/assets/style.css"/>
+</head>
+<body>
+  <div class="dashboard">
+    <header>
+      <h1>🔴 LASER GUARD</h1>
+      <span class="status safe" id="status">SECURE</span>
+    </header>
+    <main>
+      <div class="card" id="alert-card">
+        <div class="icon">🛡️</div>
+        <h2>System Status</h2>
+        <p id="message">No intrusion detected</p>
+        <p class="timestamp" id="timestamp">--</p>
+      </div>
+      <div class="card">
+        <h2>Event Log</h2>
+        <ul id="log"></ul>
+      </div>
+    </main>
+  </div>
+  <script src="src/components/app.js"></script>
+</body>
+</html>
