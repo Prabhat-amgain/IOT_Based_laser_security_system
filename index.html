@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Laser IDS — Security Operations Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════
+       TOP STATUS BAR
+  ═══════════════════════════════════════════════════════ -->
+  <header class="topbar" role="banner">
+    <div class="topbar__brand">
+      <svg class="topbar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <div>
+        <span class="topbar__title">LASER IDS</span>
+        <span class="topbar__subtitle">ESP32 Security Operations Dashboard</span>
+      </div>
+    </div>
+
+    <div class="topbar__center">
+      <div class="system-status-pill" id="systemStatusPill" role="status" aria-live="polite">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="systemStatusText">INITIALIZING</span>
+      </div>
+    </div>
+
+    <div class="topbar__controls">
+      <span class="topbar__clock" id="wallClock" aria-label="Current time">--:--:--</span>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle light/dark theme" title="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ALERT BANNER (INTRUSION)
+  ═══════════════════════════════════════════════════════ -->
+  <div class="alert-banner" id="alertBanner" role="alert" aria-live="assertive" aria-atomic="true" hidden>
+    <div class="alert-banner__inner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <span>!!! INTRUSION DETECTED — PERIMETER BREACHED !!!</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       MODE SWITCHER
+  ═══════════════════════════════════════════════════════ -->
+  <section class="mode-bar" aria-label="Connection mode">
+    <div class="mode-bar__inner">
+      <div class="mode-selector" role="group" aria-label="Select data source">
+        <button class="mode-btn active" id="btnSimMode" data-mode="simulation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
+          </svg>
+          Simulation
+        </button>
+        <button class="mode-btn" id="btnSerialMode" data-mode="serial">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="2" y="7" width="20" height="14" rx="2"/>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+          </svg>
+          USB Serial
+          <span class="mode-badge mode-badge--warn" id="serialUnsupportedBadge" hidden title="Web Serial API requires Chrome, Edge, or Opera">⚠ Chrome only</span>
+        </button>
+        <button class="mode-btn" id="btnWsMode" data-mode="websocket">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+            <line x1="12" y1="20" x2="12.01" y2="20"/>
+          </svg>
+          WebSocket
+        </button>
+      </div>
+
+      <div class="mode-config" id="wsConfig" hidden>
+        <label class="mode-config__label" for="wsUrl">WebSocket URL</label>
+        <div class="mode-config__row">
+          <input class="mode-config__input" id="wsUrl" type="text" value="ws://192.168.4.1/ws" placeholder="ws://192.168.4.1/ws" spellcheck="false" autocomplete="off" />
+          <button class="mode-config__btn" id="wsConnectBtn">Connect</button>
+          <span class="ws-status-badge" id="wsBadge">Disconnected</span>
+        </div>
+      </div>
+
+      <div class="mode-config" id="serialConfig" hidden>
+        <button class="mode-config__btn" id="serialConnectBtn">Open Port</button>
+        <span class="ws-status-badge" id="serialBadge">Disconnected</span>
+      </div>
+
+      <div class="mode-indicator">
+        <span class="mode-indicator__dot" id="modeIndicatorDot"></span>
+        <span id="modeIndicatorLabel">SIMULATION</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════
+       MAIN DASHBOARD GRID
+  ═══════════════════════════════════════════════════════ -->
+  <main class="dashboard" role="main">
+
+    <!-- ── ROW 1: CRITICAL STATUS PANELS ── -->
+    <div class="dash-grid">
+
+      <!-- ARM STATUS -->
+      <article class="card card--arm" id="cardArm" aria-label="System arm status">
+        <header class="card__header">
+          <span class="card__label">ARM STATUS</span>
+          <svg class="card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </header>
+        <div class="card__value card__value--large" id="armStatusText">DISARMED</div>
+        <div class="card__sub" id="armStatusSub">System is not monitoring</div>
+      </article>
+
+      <!-- INTRUSION PANEL -->
+      <article class="card card--intrusion" id="cardIntrusion" aria-label="Intrusion detection status">
+        <header class="card__header">
+          <span class="card__label">INTRUSION STATUS</span>
+          <svg class="card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </header>
+        <div class="card__value card__value--large" id="intruderStatusText">SYSTEM SAFE</div>
+        <div class="card__sub" id="intruderStatusSub">No movement detected</div>
+      </article>
+
+      <!-- LASER BEAM STATUS -->
+      <article class="card" aria-label="Laser and beam alignment">
+        <header class="card__header">
+          <span class="card__label">LASER / BEAM</span>
+          <svg class="card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <polyline points="15 5 22 12 15 19"/>
+          </svg>
+        </header>
+        <div class="laser-beam-grid">
+          <div class="sensor-badge" id="laserBadge">
+            <span class="sensor-badge__dot" id="laserDot"></span>
+            <div>
+              <div class="sensor-badge__label">LASER TX</div>
+              <div class="sensor-badge__val" id="laserVal">---</div>
+            </div>
+          </div>
+          <div class="sensor-badge" id="beamBadge">
+            <span class="sensor-badge__dot" id="beamDot"></span>
+            <div>
+              <div class="sensor-badge__label">BEAM RX</div>
+              <div class="sensor-badge__val" id="beamVal">---</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LDR + WiFi -->
+      <article class="card" aria-label="Ambient light and WiFi signal">
+        <header class="card__header">
+          <span class="card__label">AMBIENT / SIGNAL</span>
+          <svg class="card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M16 8a6 6 0 0 1 0 8"/>
+            <path d="M8 8a6 6 0 0 0 0 8"/>
+          </svg>
+        </header>
+        <div class="ambient-signal">
+          <div class="ambient-signal__ldr">
+            <span class="ambient-signal__icon" aria-hidden="true">☀</span>
+            <div>
+              <div class="card__label" style="font-size:0.65rem">LDR ADC VALUE</div>
+              <span class="metric-mono" id="ldrVal">----</span>
+            </div>
+            <div class="ldr-bar-wrap" aria-label="LDR level bar">
+              <div class="ldr-bar-fill" id="ldrBarFill"></div>
+            </div>
+          </div>
+          <div class="ambient-signal__wifi">
+            <div>
+              <div class="card__label" style="font-size:0.65rem">Wi-Fi RSSI</div>
+              <span class="metric-mono" id="wifiVal">--- dBm</span>
+            </div>
+            <div class="rssi-bars" id="rssiBars" aria-label="Signal strength indicator">
+              <div class="rssi-bar" data-bar="1"></div>
+              <div class="rssi-bar" data-bar="2"></div>
+              <div class="rssi-bar" data-bar="3"></div>
+              <div class="rssi-bar" data-bar="4"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- ── ROW 2: CHART + CONTROLS + LOG ── -->
+    <div class="dash-grid dash-grid--row2">
+
+      <!-- LDR SPARKLINE CHART -->
+      <article class="card card--chart" aria-label="LDR trend chart">
+        <header class="card__header">
+          <span class="card__label">LDR AMBIENT TREND — LAST 30 READINGS</span>
+          <span class="metric-mono card__badge" id="ldrLive">----</span>
+        </header>
+        <canvas id="sparklineCanvas" role="img" aria-label="Scrolling LDR value chart"></canvas>
+      </article>
+
+      <!-- CONTROL PANEL -->
+      <article class="card card--controls" aria-label="System control panel">
+        <header class="card__header">
+          <span class="card__label">CONTROL PANEL</span>
+          <span class="card__sublabel" id="buzzerStatus">BUZZER: OFF</span>
+        </header>
+        <div class="controls-grid">
+          <button class="ctrl-btn ctrl-btn--arm" id="btnArm" aria-label="Arm the security system">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            ARM SYSTEM
+          </button>
+          <button class="ctrl-btn ctrl-btn--disarm" id="btnDisarm" aria-label="Disarm the security system">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+            </svg>
+            DISARM
+          </button>
+          <button class="ctrl-btn ctrl-btn--reset" id="btnReset" aria-label="Reset the alarm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="1 4 1 10 7 10"/>
+              <path d="M3.51 15a9 9 0 1 0 .49-4.95"/>
+            </svg>
+            RESET ALARM
+          </button>
+          <button class="ctrl-btn ctrl-btn--test sim-only" id="btnTestBreach" aria-label="Simulate a beam breach for testing">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            TEST BREACH
+          </button>
+        </div>
+
+        <!-- Simulation Noise Controls -->
+        <div class="sim-controls sim-only" id="simControls">
+          <div class="sim-controls__header">
+            <span>SIM CONTROLS</span>
+          </div>
+          <label class="sim-label">
+            LDR Base
+            <input type="range" id="simLdrBase" min="500" max="4095" value="3200" class="sim-slider" aria-label="Simulated LDR base value" />
+            <span class="sim-val" id="simLdrBaseVal">3200</span>
+          </label>
+          <label class="sim-label">
+            LDR Noise
+            <input type="range" id="simNoise" min="0" max="500" value="120" class="sim-slider" aria-label="Simulated LDR noise level" />
+            <span class="sim-val" id="simNoiseVal">120</span>
+          </label>
+          <label class="sim-label">
+            <input type="checkbox" id="simForceBreak" aria-label="Force beam break simulation" />
+            Force Beam Break
+          </label>
+        </div>
+      </article>
+
+      <!-- EVENT LOG -->
+      <article class="card card--log" aria-label="Event log">
+        <header class="card__header">
+          <span class="card__label">EVENT LOG</span>
+          <button class="log-clear-btn" id="btnClearLog" aria-label="Clear event log">CLEAR</button>
+        </header>
+        <div class="log-console" id="logConsole" role="log" aria-live="polite" aria-relevant="additions">
+          <!-- Log entries injected by JS -->
+        </div>
+      </article>
+
+    </div>
+
+    <!-- ── ROW 3: TELEMETRY FOOTER ── -->
+    <footer class="telemetry-footer" role="contentinfo" aria-label="Telemetry metadata">
+      <div class="telem-item">
+        <span class="telem-label">SOURCE</span>
+        <span class="metric-mono" id="telemSource">simulation</span>
+      </div>
+      <div class="telem-item">
+        <span class="telem-label">FRAMES / SEC</span>
+        <span class="metric-mono" id="telemFPS">--</span>
+      </div>
+      <div class="telem-item">
+        <span class="telem-label">LAST FRAME</span>
+        <span class="metric-mono" id="telemLastFrame">---</span>
+      </div>
+      <div class="telem-item">
+        <span class="telem-label">UPTIME</span>
+        <span class="metric-mono" id="telemUptime">00:00:00</span>
+      </div>
+      <div class="telem-item">
+        <span class="telem-label">ESP32 TS</span>
+        <span class="metric-mono" id="telemTimestamp">---</span>
+      </div>
+    </footer>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
