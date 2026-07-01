@@ -9,7 +9,7 @@ const int THRESHOLD = 2000;
 // Timing
 const unsigned long ALARM_DURATION = 5000;
 const unsigned long COOLDOWN_SOUND_DURATION = 3000;
-const unsigned long COOLDOWN_DURATION = 2000;
+const unsigned long COOLDOWN_DURATION = 3000;
 
 // States
 enum State {
