@@ -100,3 +100,7 @@ scripts/code/
     ├── UI_GUIDE.md   — what every element in the web dashboard does
     └── WORKFLOW.md   — state machine, alert dispatch flow, and API reference
 ```
+
+
+copyright: Team of IoT Laser Based Security Systme
+
